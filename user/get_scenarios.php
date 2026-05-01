@@ -1,13 +1,30 @@
 <?php
-session_start();
 include "../config.php";
 
-if (!isset($_SESSION['role']) || $_SESSION['role'] != 'user') {
-    die("Access denied.");
-}
+header('Content-Type: application/json');
+
+$scenarios = [];
 
 $result = mysqli_query($conn, "SELECT * FROM scenarios");
-$data = [];
-while ($row = mysqli_fetch_assoc($result)) { $data[] = $row; }
-echo json_encode($data);
+
+while ($row = mysqli_fetch_assoc($result)) {
+
+    $scenario_id = $row['id'];
+
+    $choices = [];
+
+    $res2 = mysqli_query($conn,
+        "SELECT * FROM choices WHERE scenario_id = $scenario_id"
+    );
+
+    while ($c = mysqli_fetch_assoc($res2)) {
+        $choices[] = $c;
+    }
+
+    $row['choices'] = $choices;
+
+    $scenarios[] = $row;
+}
+
+echo json_encode($scenarios);
 ?>

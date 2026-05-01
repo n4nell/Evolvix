@@ -35,7 +35,7 @@ CREATE TABLE `choices` (
   `empati_effect` int(11) DEFAULT 0,
   `logika_effect` int(11) DEFAULT 0,
   `impulsif_effect` int(11) DEFAULT 0,
-  ` ` int(11) DEFAULT 0,
+  `overthinking_effect` int(11) DEFAULT 0,
   `fokus_effect` int(11) DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

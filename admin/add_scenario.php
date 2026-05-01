@@ -1,14 +1,20 @@
 <?php
-session_start();
 include "../config.php";
 
-if (!isset($_SESSION['role']) || $_SESSION['role'] != 'admin') {
-    die("Access denied.");
+$title = trim($_POST['title']);
+$description = trim($_POST['description']);
+
+if ($title == '' || $description == '') {
+    die("");
 }
 
-$title = mysqli_real_escape_string($conn, $_POST['title']);
-$description = mysqli_real_escape_string($conn, $_POST['description']);
+$title = mysqli_real_escape_string($conn, $title);
+$description = mysqli_real_escape_string($conn, $description);
 
-mysqli_query($conn, "INSERT INTO scenarios (title, description) VALUES ('$title','$description')");
-echo "Scenario added successfully.";
+mysqli_query($conn, "
+INSERT INTO scenarios (title, description)
+VALUES ('$title','$description')
+");
+
+echo mysqli_insert_id($conn);
 ?>
