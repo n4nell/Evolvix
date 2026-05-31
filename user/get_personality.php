@@ -1,36 +1,13 @@
 <?php
-session_start();
 include "../config.php";
+header("Content-Type: application/json");
 
-$user_id = isset($_SESSION['id']) ? $_SESSION['id'] : $_GET['user_id'];
+$user_id = $_GET['user_id'] ?? 0;
 
-if (!$user_id) {
-    die(json_encode([
-        "status" => "error",
-        "message" => "User ID not found."
-    ]));
-}
+$stmt = $conn->prepare("SELECT mbti_code, personality, archetype, personality_paragraph, social_type, career, relationship, weakness, hobby, self_improvement, recommendations FROM personality_results WHERE user_id = ? ORDER BY created_at DESC LIMIT 1");
+$stmt->bind_param("i", $user_id);
+$stmt->execute();
+$res = $stmt->get_result();
 
-$query = "SELECT u.name, u.xp, u.level, p.personality 
-          FROM users u
-          JOIN personality_type p ON u.name = p.name 
-          WHERE u.id = '$user_id'";
-
-$result = mysqli_query($conn, $query);
-$user = mysqli_fetch_assoc($result);
-
-if ($user) {
-    echo json_encode([
-        "status" => "success",
-        "name" => $user['name'],
-        "xp" => (int)$user['xp'],
-        "level" => (int)$user['level'],
-        "personality" => $user['personality']
-    ]);
-} else {
-    echo json_encode([
-        "status" => "error",
-        "message" => "User data not found."
-    ]);
-}
+echo json_encode($res->fetch_assoc() ?: null);
 ?>

@@ -1,7 +1,7 @@
 <?php
 include "../config.php";
 
-$id = intval($_POST['id']);
+$id = intval($_GET['id']);
 
 $data = [];
 

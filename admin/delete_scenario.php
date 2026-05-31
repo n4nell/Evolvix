@@ -1,26 +1,49 @@
 <?php
 include "../config.php";
+header("Content-Type: application/json");
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    exit("restricted_access");
-}
+$id = intval($_POST["id"] ?? 0);
 
-$id = intval($_POST['id'] ?? 0); 
-
-if ($id <= 0) {
-    exit("invalid_id"); 
+if (!$id) {
+    echo json_encode([
+        "status" => "error",
+        "message" => "Invalid ID"
+    ]);
+    exit;
 }
 
 mysqli_begin_transaction($conn);
 
-$del1 = mysqli_query($conn, "DELETE FROM choices WHERE scenario_id = $id");
-$del2 = mysqli_query($conn, "DELETE FROM scenarios WHERE id = $id");
+try {
 
-if ($del1 && $del2) {
+    mysqli_query($conn, "
+        DELETE FROM scenario_options
+        WHERE scenario_id = $id
+    ");
+
+    mysqli_query($conn, "
+        DELETE FROM scenarios
+        WHERE id = $id
+    ");
+
+    if (mysqli_affected_rows($conn) <= 0) {
+        throw new Exception("Scenario not found");
+    }
+
     mysqli_commit($conn);
-    echo "success";
-} else {
+
+    echo json_encode([
+        "status" => "success",
+        "message" => "Deleted"
+    ]);
+
+} catch (Exception $e) {
+
     mysqli_rollback($conn);
-    echo "error_database"; 
+
+    echo json_encode([
+        "status" => "error",
+        "message" => $e->getMessage()
+    ]);
 }
 ?>

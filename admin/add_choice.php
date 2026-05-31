@@ -1,28 +1,41 @@
-<?php
-include "../config.php";
+    <?php
+    include "../config.php";
+    header('Content-Type: application/json');
 
-$scenario_id = intval($_POST['scenario_id']);
-$text = mysqli_real_escape_string($conn, $_POST['text']);
+    $title = mysqli_real_escape_string($conn, $_POST['title'] ?? '');
+    $context = mysqli_real_escape_string($conn, $_POST['context'] ?? '');
+    $type = mysqli_real_escape_string($conn, $_POST['type'] ?? '');
+    $category = mysqli_real_escape_string($conn, $_POST['category'] ?? '');
 
-$ego = intval($_POST['ego_effect']);
-$empati = intval($_POST['empati_effect']);
-$logika = intval($_POST['logika_effect']);
-$impulsif = intval($_POST['impulsif_effect']);
-$overthinking = intval($_POST['overthinking_effect']);
-$fokus = intval($_POST['fokus_effect']);
+    if (!$title || !$context || !$type) {
+        echo json_encode([
+            "status"=>"error",
+            "message"=>"Empty field"
+        ]);
+        exit;
+    }
 
-mysqli_query($conn, "
-INSERT INTO choices(
-scenario_id,text,
-ego_effect,empati_effect,logika_effect,
-impulsif_effect,overthinking_effect,fokus_effect
-)
-VALUES(
-'$scenario_id','$text',
-'$ego','$empati','$logika',
-'$impulsif','$overthinking','$fokus'
-)
-");
+    mysqli_query($conn,"
+    INSERT INTO scenarios(title, context, type, category)
+    VALUES('$title','$context','$type','$category')
+    ");
 
-echo "success";
-?>
+    $scenarioId = mysqli_insert_id($conn);
+
+    $options = json_decode($_POST['options'] ?? '[]', true);
+
+    foreach ($options as $index => $opt) {
+        $opt = mysqli_real_escape_string($conn, $opt);
+
+        mysqli_query($conn,"
+        INSERT INTO scenario_options
+        (scenario_id, option_text, sort_order)
+        VALUES($scenarioId,'$opt',$index)
+        ");
+    }
+
+    echo json_encode([
+        "status"=>"success",
+        "message"=>"created"
+    ]);
+    ?>

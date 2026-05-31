@@ -1,44 +1,16 @@
 <?php
 include "../config.php";
+header("Content-Type: application/json");
 
-$history_id = $_GET['id'];
+$id = (int)$_GET['id'];
 
-$query = "
-SELECT 
-    s.title,
-    s.description,
+$sql = "SELECT s.title, s.context AS description, ua.selected_option AS choice_text, ua.score 
+        FROM user_answers ua 
+        JOIN scenarios s ON ua.scenario_id = s.id 
+        WHERE ua.id = $id 
+        LIMIT 1";
 
-    c.text AS choice_text,
-    c.ego_effect,
-    c.empati_effect,
-    c.logika_effect,
-    c.impulsif_effect,
-    c.overthinking_effect,
-    c.fokus_effect,
+$r = mysqli_query($conn, $sql);
 
-    c1.text AS choice_1,
-    c2.text AS choice_2
-
-FROM user_choices uc
-
-JOIN scenarios s ON uc.scenario_id = s.id
-JOIN choices c ON uc.choice_id = c.id
-
-JOIN choices c1 ON c1.scenario_id = s.id
-AND c1.id = (
-    SELECT MIN(id) FROM choices WHERE scenario_id = s.id
-)
-
-JOIN choices c2 ON c2.scenario_id = s.id
-AND c2.id = (
-    SELECT MAX(id) FROM choices WHERE scenario_id = s.id
-)
-
-WHERE uc.id = '$history_id'
-LIMIT 1
-";
-
-$result = mysqli_query($conn, $query);
-
-echo json_encode(mysqli_fetch_assoc($result));
+echo json_encode(mysqli_fetch_assoc($r));
 ?>

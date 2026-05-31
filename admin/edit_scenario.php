@@ -1,79 +1,69 @@
 <?php
 include "../config.php";
+header("Content-Type: application/json; charset=UTF-8");
 
-$id = intval($_POST['id']);
-$title = mysqli_real_escape_string($conn, $_POST['title']);
-$description = mysqli_real_escape_string($conn, $_POST['description']);
+$id = intval($_POST["id"] ?? 0);
 
-mysqli_query($conn, "
-UPDATE scenarios
-SET title='$title',
-description='$description'
-WHERE id=$id
-");
+$title = mysqli_real_escape_string($conn, $_POST["title"] ?? "");
+$context = mysqli_real_escape_string($conn, $_POST["context"] ?? "");
+$type = mysqli_real_escape_string($conn, $_POST["type"] ?? "");
+$category = mysqli_real_escape_string($conn, $_POST["category"] ?? "");
 
-$get = mysqli_query($conn, "
-SELECT id FROM choices 
-WHERE scenario_id=$id 
-ORDER BY id ASC
-");
+$options = json_decode($_POST["options"] ?? "[]", true);
 
-$choices = [];
-while ($row = mysqli_fetch_assoc($get)) {
-    $choices[] = $row['id'];
+if ($id <= 0) {
+    echo json_encode([
+        "status"=>"error",
+        "message"=>"Invalid ID"
+    ]);
+    exit;
 }
 
-if (isset($choices[0])) {
+mysqli_begin_transaction($conn);
 
-    $cid = $choices[0];
+try {
 
-    $text1 = mysqli_real_escape_string($conn, $_POST['choice1_text']);
-
-    $ego1 = intval($_POST['ego1']);
-    $empati1 = intval($_POST['empati1']);
-    $logika1 = intval($_POST['logika1']);
-    $impulsif1 = intval($_POST['impulsif1']);
-    $overthinking1 = intval($_POST['overthinking1']);
-    $fokus1 = intval($_POST['fokus1']);
-
-    mysqli_query($conn, "
-    UPDATE choices SET
-        text='$text1',
-        ego_effect=$ego1,
-        empati_effect=$empati1,
-        logika_effect=$logika1,
-        impulsif_effect=$impulsif1,
-        overthinking_effect=$overthinking1,
-        fokus_effect=$fokus1
-    WHERE id=$cid
+    $update = mysqli_query($conn,"
+        UPDATE scenarios
+        SET
+            title='$title',
+            context='$context',
+            type='$type',
+            category='$category'
+        WHERE id=$id
     ");
+
+    if(!$update){
+        throw new Exception(mysqli_error($conn));
+    }
+
+    mysqli_query($conn,"DELETE FROM scenario_options WHERE scenario_id=$id");
+
+    foreach($options as $i=>$opt){
+        $opt = mysqli_real_escape_string($conn,$opt);
+
+        mysqli_query($conn,"
+            INSERT INTO scenario_options
+            (scenario_id,option_text,sort_order)
+            VALUES
+            ($id,'$opt',$i)
+        ");
+    }
+
+    mysqli_commit($conn);
+
+    echo json_encode([
+        "status"=>"success",
+        "message"=>"updated"
+    ]);
+
+} catch(Exception $e){
+
+    mysqli_rollback($conn);
+
+    echo json_encode([
+        "status"=>"error",
+        "message"=>$e->getMessage()
+    ]);
 }
-
-if (isset($choices[1])) {
-
-    $cid = $choices[1];
-
-    $text2 = mysqli_real_escape_string($conn, $_POST['choice2_text']);
-
-    $ego2 = intval($_POST['ego2']);
-    $empati2 = intval($_POST['empati2']);
-    $logika2 = intval($_POST['logika2']);
-    $impulsif2 = intval($_POST['impulsif2']);
-    $overthinking2 = intval($_POST['overthinking2']);
-    $fokus2 = intval($_POST['fokus2']);
-
-    mysqli_query($conn, "
-    UPDATE choices SET
-        text='$text2',
-        ego_effect=$ego2,
-        empati_effect=$empati2,
-        logika_effect=$logika2,
-        impulsif_effect=$impulsif2,
-        overthinking_effect=$overthinking2,
-        fokus_effect=$fokus2
-    WHERE id=$cid
-    ");
-}
-
-echo "success";
 ?>
